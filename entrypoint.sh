@@ -93,7 +93,9 @@ case "$FRONT_PROXY" in on|ON|1|true|yes) FRONT_PROXY=on ;; *) FRONT_PROXY=off ;;
 
 if [ "$FRONT_PROXY" = "on" ]; then
   XRAY_LISTEN="${XRAY_LISTEN:-127.0.0.1}"
-  [ "$PORT" = "$XRAY_PORT" ] && die "PORT and XRAY_PORT are both $PORT; the front door needs its own port"
+  if [ "$PORT" = "$XRAY_PORT" ]; then
+    die "PORT and XRAY_PORT are both $PORT; the front door needs its own port"
+  fi
 else
   XRAY_LISTEN="${XRAY_LISTEN:-0.0.0.0}"
   XRAY_PORT="$PORT"   # direct mode: the inbound answers on the public port itself
@@ -147,6 +149,8 @@ assert len(inbound["settings"]["clients"]) == 1 and inbound["settings"]["clients
 assert inbound["streamSettings"]["network"] == "ws"
 assert inbound["streamSettings"]["security"] == "none"
 assert cfg["outbounds"][0]["protocol"] == "freedom"
+assert any(o.get("protocol") == "blackhole" for o in cfg["outbounds"]), "block outbound missing"
+assert cfg["routing"]["rules"][0]["outboundTag"] == "block"
 assert "api" not in cfg and "stats" not in cfg and "policy" not in cfg, "stats/api must stay off"
 assert cfg["log"]["access"] == "none" and cfg["log"]["loglevel"] == "warning"
 
