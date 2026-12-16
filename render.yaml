@@ -1,0 +1,27 @@
+# Render Blueprint - Xray (VLESS + WebSocket) as a Docker web service.
+#
+# Deploy: push this folder to a Git repo, then in Render choose
+#   New > Blueprint  and point it at the repo. Render asks for XRAY_UUID.
+#
+# Notes:
+#   - runtime: docker is the current key; older blueprints write `env: docker`.
+#   - plan: free means the service spins down after 15 minutes with no inbound
+#     traffic (WebSocket messages on an open connection count as traffic).
+#   - healthCheckPath must be /health, which the front door in gateway.py serves.
+
+services:
+  - type: web
+    name: xray-vless
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: XRAY_UUID
+        sync: false # Render asks for this value when the Blueprint is created
+      - key: WS_PATH
+        value: /ws
+      - key: XRAY_PORT
+        value: "18011"
